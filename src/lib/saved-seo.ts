@@ -1,31 +1,34 @@
-import { supabase } from "@/integrations/supabase/client";
-import { imageMetaSchema, photoSeoColumns } from "./seo-fields";
+import { api, authClient } from "@/lib/auth-client";
+import { imageMetaSchema } from "./seo-fields";
 import type { QueueItem } from "./files";
 
+interface SavedRow { id: string; original_name: string; custom_name: string | null; metadata: unknown; revision: number; updated_at: string }
+
 export async function listSavedSeo() {
-  const { data, error } = await supabase.from("photo_seo").select(photoSeoColumns).order("updated_at", { ascending: false }).limit(100);
-  if (error) throw new Error("Couldn't load saved SEO details. Please try again.");
-  return data ?? [];
+  try { return await api<SavedRow[]>("/api/photo-seo"); }
+  catch { throw new Error("Couldn't load saved SEO details. Please try again."); }
 }
 
 export async function getSavedSeo(id: string) {
-  const { data, error } = await supabase.from("photo_seo").select(photoSeoColumns).eq("id", id).maybeSingle();
-  if (error) throw new Error("Couldn't load saved SEO details. Please try again.");
-  if (!data) throw new Error("Saved details are not available to this account.");
+  let data: SavedRow;
+  try { data = await api<SavedRow>(`/api/photo-seo/${encodeURIComponent(id)}`); }
+  catch (e) { throw new Error((e as { status?: number }).status === 404 ? "Saved details are not available to this account." : "Couldn't load saved SEO details. Please try again."); }
   return { ...data, meta: imageMetaSchema.parse(data.metadata) };
 }
 
 export async function saveSeoForClaude(item: QueueItem) {
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) throw new Error("Sign in before saving SEO details for Claude.");
+  const { data } = await authClient.getSession();
+  const user = data?.user;
+  if (!user) throw new Error("Sign in before saving SEO details for Claude.");
   const sameOwner = item.savedSeoOwner === user.id;
-  const id = sameOwner && item.savedSeoId ? item.savedSeoId : crypto.randomUUID();
   const values = { custom_name: item.customName ?? null, metadata: { ...imageMetaSchema.parse(item.meta ?? {}) } };
-  const query = sameOwner && item.savedSeoRevision !== undefined
-    ? supabase.from("photo_seo").update(values).eq("id", id).eq("user_id", user.id).eq("revision", item.savedSeoRevision)
-    : supabase.from("photo_seo").insert({ ...values, id, user_id: user.id, original_name: item.name });
-  const { data, error } = await query.select(photoSeoColumns).maybeSingle();
-  if (error) throw new Error("Couldn't save SEO details. Please try again.");
-  if (!data) throw new Error("Claude changed these details. Load the latest version before saving.");
-  return { id: data.id, revision: data.revision, owner: user.id };
+  try {
+    const row = sameOwner && item.savedSeoId && item.savedSeoRevision !== undefined
+      ? await api<SavedRow>(`/api/photo-seo/${item.savedSeoId}`, { method: "PATCH", json: { ...values, revision: item.savedSeoRevision } })
+      : await api<SavedRow>("/api/photo-seo", { method: "POST", json: { ...values, id: crypto.randomUUID(), original_name: item.name } });
+    return { id: row.id, revision: row.revision, owner: user.id };
+  } catch (e) {
+    if ((e as { status?: number }).status === 409) throw new Error("Claude changed these details. Load the latest version before saving.");
+    throw new Error("Couldn't save SEO details. Please try again.");
+  }
 }

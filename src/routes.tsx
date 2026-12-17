@@ -15,7 +15,6 @@ import ToolPage from "./pages/ToolPage";
 import { TOOLS } from "./lib/tools";
 import { AccountProvider } from "./hooks/use-account";
 import Login from "./pages/Login";
-import AuthCallback from "./pages/AuthCallback";
 import OAuthConsent from "./pages/OAuthConsent";
 
 const queryClient = new QueryClient();
@@ -46,8 +45,7 @@ export const routes: RouteRecord[] = [
       { path: "tools", element: <Tools /> },
       { path: "limits", element: <Limits /> },
       { path: "login", element: <Login /> },
-      { path: "auth/callback", element: <AuthCallback /> },
-      { path: ".lovable/oauth/consent", element: <OAuthConsent /> },
+      { path: "oauth/consent", element: <OAuthConsent /> },
       {
         path: ":slug",
         element: <ToolPage />,
