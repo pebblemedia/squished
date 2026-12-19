@@ -22,6 +22,9 @@
   "kv_namespaces": [
     { "binding": "OAUTH_KV", "id": "0e34aa7935e84b10a0e17ec0e8be8b0e" }
   ],
-  "routes": [{ "pattern": "squished.app", "custom_domain": true }],
+  "routes": [
+    { "pattern": "squished.app", "custom_domain": true },
+    { "pattern": "www.squished.app", "custom_domain": true }
+  ],
   "observability": { "enabled": true }
 }
