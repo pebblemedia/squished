@@ -1,0 +1,122 @@
+[
+  {
+    "name": "list_photo_seo",
+    "title": "List saved photo SEO details",
+    "description": "List only your explicitly saved photo SEO records; original photos and browser-only uploads are not accessible.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Pagination offset; begin with zero."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 50,
+          "description": "Maximum number of records to return, up to 100."
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_photo_seo",
+    "title": "Read photo SEO fields",
+    "description": "Read every saved SEO field and current revision of a photo belonging to your account.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Photo SEO record ID from list_photo_seo."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "update_photo_seo",
+    "title": "Fill photo SEO fields",
+    "description": "Update a saved photo's filename and any SEO fields as the signed-in owner; omitted fields stay unchanged and empty text clears a field.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Photo SEO record ID from list_photo_seo."
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Latest revision from get_photo_seo; stale revisions are refused."
+        },
+        "customName": {
+          "type": "string",
+          "description": "Download filename without its extension; empty clears the custom name."
+        },
+        "title": {
+          "type": "string",
+          "description": "Photo title."
+        },
+        "description": {
+          "type": "string",
+          "description": "Photo description / alt text."
+        },
+        "keywords": {
+          "type": "string",
+          "description": "Comma-separated keywords."
+        },
+        "author": {
+          "type": "string",
+          "description": "Photo author."
+        },
+        "copyright": {
+          "type": "string",
+          "description": "Copyright statement."
+        },
+        "location": {
+          "type": "string",
+          "description": "Location name or street address."
+        },
+        "latitude": {
+          "type": "string",
+          "description": "Latitude as entered in the photo details form."
+        },
+        "longitude": {
+          "type": "string",
+          "description": "Longitude as entered in the photo details form."
+        }
+      },
+      "required": [
+        "id",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  }
+]

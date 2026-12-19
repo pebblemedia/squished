@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "squished",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    // Only these paths reach the Worker code; everything else is served straight from the static site.
+    "run_worker_first": ["/api/*", "/authorize", "/token", "/register", "/mcp", "/.well-known/*"]
+  },
+  "vars": {
+    // The public address. Sign-in, the Claude connector and cookies are tied to it.
+    "BETTER_AUTH_URL": "https://squished.app"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "squished", "database_id": "c0f829c7-9f4a-44da-bb2b-321dec5217bd", "migrations_dir": "migrations" }
+  ],
+  "kv_namespaces": [
+    { "binding": "OAUTH_KV", "id": "0e34aa7935e84b10a0e17ec0e8be8b0e" }
+  ],
+  "routes": [
+    { "pattern": "squished.app", "custom_domain": true },
+    { "pattern": "www.squished.app", "custom_domain": true }
+  ],
+  "observability": { "enabled": true }
+}

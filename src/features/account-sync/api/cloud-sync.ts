@@ -1,12 +1,10 @@
-import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
+import { api } from "@/lib/auth-client";
 import { loadProfiles, writeProfiles, type BusinessProfile } from "@/features/local-seo/api/business-profile";
 import { loadRecipes, writeRecipes } from "@/features/recipes/api/recipe-storage";
 import { recipeSchema, type Recipe } from "@/features/recipes/api/recipe";
 import { emitSynced, type LocalChange } from "./local-change";
 
 const PREF = "squished:account-sync";
-const TABLE = { recipes: "saved_recipes", businesses: "business_profiles" } as const;
 
 export type SyncPref = "on" | "off" | null;
 export function getSyncPref(userId: string): SyncPref {
@@ -24,21 +22,21 @@ const toProfile = (id: string, d: Record<string, unknown>): BusinessProfile => (
 });
 
 /** Mirror one local save/delete to the account. */
-export async function pushChange(userId: string, c: LocalChange) {
-  const table = TABLE[c.collection];
-  const { error } = c.op === "delete"
-    ? await supabase.from(table).delete().eq("id", c.id).eq("user_id", userId)
-    : await supabase.from(table).upsert({ id: c.id, user_id: userId, name: c.name || "Untitled", data: c.data as Json });
-  if (error) throw new Error("Couldn't sync to your account.");
+export async function pushChange(_userId: string, c: LocalChange) {
+  const path = `/api/sync/${c.collection}/${encodeURIComponent(c.id)}`;
+  try {
+    if (c.op === "delete") await api(path, { method: "DELETE" });
+    else await api(path, { method: "PUT", json: { name: c.name || "Untitled", data: c.data } });
+  } catch { throw new Error("Couldn't sync to your account."); }
 }
 
 /** Two-way merge: account rows win by id, device-only rows are uploaded. Returns counts. */
 export async function syncAll(userId: string): Promise<{ recipes: number; businesses: number }> {
-  const [rec, biz] = await Promise.all([
-    supabase.from("saved_recipes").select("id,name,data,updated_at").order("updated_at", { ascending: false }).limit(50),
-    supabase.from("business_profiles").select("id,name,data,updated_at").order("updated_at", { ascending: false }).limit(50),
-  ]);
-  if (rec.error || biz.error) throw new Error("Couldn't load your synced recipes.");
+  type Row = { id: string; name: string; data: unknown; updated_at: string };
+  let rows: { recipes: Row[]; businesses: Row[] };
+  try { rows = await api<{ recipes: Row[]; businesses: Row[] }>("/api/sync"); }
+  catch { throw new Error("Couldn't load your synced recipes."); }
+  const rec = { data: rows.recipes }, biz = { data: rows.businesses };
 
   const cloudRecipes: Recipe[] = rec.data.flatMap((r) => {
     const p = recipeSchema.safeParse(r.data);

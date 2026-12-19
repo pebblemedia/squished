@@ -5,7 +5,7 @@ import logoIcon from "@/assets/squished-icon.svg";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useAccount } from "@/hooks/use-account";
-import { supabase } from "@/integrations/supabase/client";
+import { authClient } from "@/lib/auth-client";
 import { LogIn, LogOut } from "lucide-react";
 
 interface SiteHeaderProps {
@@ -67,7 +67,7 @@ export function SiteHeader({ logoFullSrc, logoShrunkSrc }: SiteHeaderProps = {})
           >
             Files stay in your browser
           </span>
-          {!loading && (user ? <Button variant="ghost" size="icon" aria-label="Sign out" title={signoutError ? "Couldn't sign out. Try again." : "Sign out"} onClick={() => void supabase.auth.signOut().then(({ error }) => setSignoutError(Boolean(error)), () => setSignoutError(true))}><LogOut className="size-4" /></Button> : <Button variant="outline" size="sm" asChild><Link to="/login?next=%2F"><LogIn className="size-4" />Sign in</Link></Button>)}
+          {!loading && (user ? <Button variant="ghost" size="icon" aria-label="Sign out" title={signoutError ? "Couldn't sign out. Try again." : "Sign out"} onClick={() => void authClient.signOut().then(({ error }) => setSignoutError(Boolean(error)), () => setSignoutError(true))}><LogOut className="size-4" /></Button> : <Button variant="outline" size="sm" asChild><Link to="/login?next=%2F"><LogIn className="size-4" />Sign in</Link></Button>)}
         </nav>
       </div>
     </header>
